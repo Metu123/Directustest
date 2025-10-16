@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: blog_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - blog_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  directus:
+    image: directus/directus
+    container_name: blog_directus
+    environment:
+      DIRECTUS_DATABASE_HOST: mysql
+      DIRECTUS_DATABASE_PORT: 3306
+      DIRECTUS_DATABASE_NAME: ${MYSQL_DATABASE}
+      DIRECTUS_DATABASE_USER: ${MYSQL_USER}
+      DIRECTUS_DATABASE_PASSWORD: ${MYSQL_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      DIRECTUS_SECRET: ${DIRECTUS_SECRET}
+      PUBLIC_URL: ${PUBLIC_URL}
+    ports:
+      - "8055:8055"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - directus_data:/data
+    networks:
+      - blog_network
+
+volumes:
+  mysql_data:
+  directus_data:
+
+networks:
+  blog_network:
